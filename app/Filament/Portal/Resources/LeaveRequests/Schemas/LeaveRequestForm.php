@@ -28,7 +28,6 @@ class LeaveRequestForm
         return $schema
             ->components([
                 Section::make('Formulir Permohonan Cuti - PT BPR Banda Raya')
-                    ->description('Pengajuan cuti bebas teks tanpa batasan kuota. Alur: Karyawan -> Bagian/Divisi -> TTD Leader Divisi -> TTD Direksi -> ACC.')
                     ->schema([
                         Hidden::make('employee_id')
                             ->default($employee?->id),
