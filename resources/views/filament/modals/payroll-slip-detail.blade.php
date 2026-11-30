@@ -300,13 +300,14 @@
         }
     </style>
 
-    {{-- Kop Slip Gaji Resmi PT BPR Banda Raya --}}
+    {{-- Kop Slip Gaji Resmi PT. BPR BANDARAYA --}}
     <div class="bpr-slip-header">
         <div class="bpr-slip-brand">
             <img src="{{ asset('images/logo-bpr-horizontal.png') }}" alt="PT BPR Banda Raya" class="bpr-slip-logo-img">
             <div class="bpr-slip-doc-meta">
-                <h2 class="bpr-slip-title">Slip Gaji Pegawai</h2>
-                <p class="bpr-slip-period">Periode: {{ $record->period_label }}</p>
+                <h2 class="bpr-slip-title">PT. BPR BANDARAYA</h2>
+                <p class="bpr-slip-period">Jl. Duyung, Komp Marina Centre No.8-9 &bull; Ph: 0778.424100, Fax 0778.433595</p>
+                <p class="bpr-slip-period">Slip Gaji Pegawai &bull; Periode: <strong>{{ $record->period_label }}</strong></p>
             </div>
         </div>
 
@@ -331,116 +332,93 @@
     {{-- Identitas Pegawai --}}
     <div class="bpr-slip-info-grid">
         <div>
-            <span class="bpr-slip-info-label">NIP Pegawai</span>
+            <span class="bpr-slip-info-label">NPP</span>
             <span class="bpr-slip-info-val bpr-slip-mono">{{ $record->employee?->nip ?? '-' }}</span>
         </div>
         <div>
-            <span class="bpr-slip-info-label">Nama Lengkap</span>
+            <span class="bpr-slip-info-label">Nama</span>
             <span class="bpr-slip-info-val">{{ $record->employee?->full_name ?? '-' }}</span>
         </div>
         <div>
-            <span class="bpr-slip-info-label">Jabatan &amp; Grade</span>
-            <span class="bpr-slip-info-val">{{ $record->employee?->position?->name ?? '-' }} (Grade {{ $record->employee?->grade ?? '-' }})</span>
+            <span class="bpr-slip-info-label">Jabatan</span>
+            <span class="bpr-slip-info-val">{{ $record->employee?->position?->name ?? '-' }}</span>
+        </div>
+        <div>
+            <span class="bpr-slip-info-label">Status</span>
+            <span class="bpr-slip-info-val">{{ $record->ptkp_status_used ?? ($record->employee?->ptkp_status ?? 'TK/0') }}</span>
+        </div>
+        <div>
+            <span class="bpr-slip-info-label">Bulan</span>
+            <span class="bpr-slip-info-val">{{ $record->period_label }}</span>
         </div>
         <div>
             <span class="bpr-slip-info-label">Unit Kantor</span>
             <span class="bpr-slip-info-val">{{ $record->employee?->branch?->name ?? 'Kantor Pusat' }}</span>
         </div>
-        <div>
-            <span class="bpr-slip-info-label">Status PTKP</span>
-            <span class="bpr-slip-info-val">{{ $record->ptkp_status_used ?? ($record->employee?->ptkp_status ?? 'TK/0') }}</span>
-        </div>
-        <div>
-            <span class="bpr-slip-info-label">No. Rekening BPR</span>
-            <span class="bpr-slip-info-val bpr-slip-mono">{{ $record->employee?->bank_bpr_account ?? ($record->employee?->bank_account_number ?? '-') }}</span>
-        </div>
-        <div>
-            <span class="bpr-slip-info-label">Lembur Disetujui</span>
-            <span class="bpr-slip-info-val">{{ $record->overtime_hours ?? 0 }} Jam Kerja</span>
-        </div>
-        <div>
-            <span class="bpr-slip-info-label">Keterlambatan</span>
-            <span class="bpr-slip-info-val">{{ $record->late_count ?? 0 }} Kali</span>
+        <div style="grid-column: span 2;">
+            <span class="bpr-slip-info-label">Rekening Pembayaran</span>
+            <span class="bpr-slip-info-val bpr-slip-mono">{{ $record->bank_account_display ?: ($record->employee?->bank_bpr_account ?: ($record->employee?->bank_account_number ?? '-')) }}</span>
         </div>
     </div>
 
-    {{-- Rincian Penghasilan vs Potongan --}}
+    {{-- Rincian Pendapatan vs Pengurangan (Dinamis Sesuai Kategori Pilihan HR) --}}
     <div class="bpr-slip-cols">
         <div class="bpr-slip-card">
             <div>
-                <div class="bpr-slip-card-head">A. Penghasilan &amp; Penerimaan</div>
+                <div class="bpr-slip-card-head">Pendapatan</div>
                 <div class="bpr-slip-rows">
-                    <div class="bpr-slip-row">
-                        <span class="bpr-slip-row-label">Gaji Pokok</span>
-                        <span class="bpr-slip-row-val">Rp {{ number_format($record->basic_salary, 0, ',', '.') }}</span>
-                    </div>
-                    <div class="bpr-slip-row">
-                        <span class="bpr-slip-row-label">Tunjangan Jabatan</span>
-                        <span class="bpr-slip-row-val">Rp {{ number_format($record->position_allowance, 0, ',', '.') }}</span>
-                    </div>
-                    <div class="bpr-slip-row">
-                        <span class="bpr-slip-row-label">Tunjangan Transport</span>
-                        <span class="bpr-slip-row-val">Rp {{ number_format($record->transport_allowance, 0, ',', '.') }}</span>
-                    </div>
-                    <div class="bpr-slip-row">
-                        <span class="bpr-slip-row-label">Uang Makan</span>
-                        <span class="bpr-slip-row-val">Rp {{ number_format($record->meal_allowance, 0, ',', '.') }}</span>
-                    </div>
-                    <div class="bpr-slip-row">
-                        <span class="bpr-slip-row-label">Uang Lembur (Overtime)</span>
-                        <span class="bpr-slip-row-val">+ Rp {{ number_format($record->overtime_pay, 0, ',', '.') }}</span>
-                    </div>
+                    @foreach ($record->resolved_earnings_items as $item)
+                        <div class="bpr-slip-row">
+                            <span class="bpr-slip-row-label">{{ $item['label'] }}</span>
+                            <span class="bpr-slip-row-val">Rp {{ number_format($item['amount'], 0, ',', '.') }}</span>
+                        </div>
+                    @endforeach
                 </div>
             </div>
             <div class="bpr-slip-card-foot">
-                <span>Total Penghasilan Bruto</span>
+                <span>Total Pendapatan</span>
                 <span>Rp {{ number_format($record->total_earnings, 0, ',', '.') }}</span>
             </div>
         </div>
 
         <div class="bpr-slip-card">
             <div>
-                <div class="bpr-slip-card-head">B. Potongan &amp; Kewajiban</div>
+                <div class="bpr-slip-card-head">Pengurangan</div>
                 <div class="bpr-slip-rows">
-                    <div class="bpr-slip-row">
-                        <span class="bpr-slip-row-label">BPJS Ketenagakerjaan (JHT 2% + JP 1%)</span>
-                        <span class="bpr-slip-row-val">- Rp {{ number_format($record->bpjs_tk_deduction, 0, ',', '.') }}</span>
-                    </div>
-                    <div class="bpr-slip-row">
-                        <span class="bpr-slip-row-label">BPJS Kesehatan (1%)</span>
-                        <span class="bpr-slip-row-val">- Rp {{ number_format($record->bpjs_kes_deduction, 0, ',', '.') }}</span>
-                    </div>
-                    <div class="bpr-slip-row">
-                        <span class="bpr-slip-row-label">Pajak Penghasilan (PPh 21 TER)</span>
-                        <span class="bpr-slip-row-val">- Rp {{ number_format($record->pph21_deduction, 0, ',', '.') }}</span>
-                    </div>
-                    <div class="bpr-slip-row">
-                        <span class="bpr-slip-row-label">Denda Keterlambatan Presensi</span>
-                        <span class="bpr-slip-row-val">- Rp {{ number_format($record->late_penalty_deduction, 0, ',', '.') }}</span>
-                    </div>
-                    <div class="bpr-slip-row">
-                        <span class="bpr-slip-row-label">Potongan Pinjaman / Kasbon</span>
-                        <span class="bpr-slip-row-val">- Rp {{ number_format($record->loan_deduction, 0, ',', '.') }}</span>
-                    </div>
+                    @forelse ($record->resolved_deduction_items as $item)
+                        <div class="bpr-slip-row">
+                            <span class="bpr-slip-row-label">{{ $item['label'] }}</span>
+                            <span class="bpr-slip-row-val">- Rp {{ number_format($item['amount'], 0, ',', '.') }}</span>
+                        </div>
+                    @empty
+                        <div class="bpr-slip-row">
+                            <span class="bpr-slip-row-label">Tidak ada pengurangan</span>
+                            <span class="bpr-slip-row-val">Rp 0</span>
+                        </div>
+                    @endforelse
                 </div>
             </div>
             <div class="bpr-slip-card-foot">
-                <span>Total Potongan</span>
-                <span>- Rp {{ number_format($record->deductions, 0, ',', '.') }}</span>
+                <span>Total Pengurangan</span>
+                <span>- Rp {{ number_format($record->total_deductions_amount, 0, ',', '.') }}</span>
             </div>
         </div>
     </div>
 
-    {{-- Take-Home Pay (Gaji Bersih) --}}
+    {{-- Pendapatan Bersih & Tanda Tangan Penerima --}}
     <div class="bpr-slip-net-box">
         <div>
-            <span class="bpr-slip-net-label">Gaji Bersih Diterima (Take-Home Pay)</span>
+            <span class="bpr-slip-net-label">Pendapatan Bersih</span>
             <p class="bpr-slip-net-amount">Rp {{ number_format($record->net_salary, 0, ',', '.') }}</p>
+            <p class="bpr-slip-mono" style="font-size: 0.72rem; margin-top: 0.25rem;">
+                {{ $record->bank_account_display ?: ($record->employee?->bank_bpr_account ?: ($record->employee?->bank_account_number ?? '-')) }}
+            </p>
         </div>
         <div class="bpr-slip-net-right">
-            <p><strong>Transfer Internal Rekening PT BPR Banda Raya</strong></p>
-            <p class="bpr-slip-mono">No. Rek: {{ $record->employee?->bank_bpr_account ?? ($record->employee?->bank_account_number ?? '-') }}</p>
-            <p style="font-size: 0.66rem;">Dokumen ini sah dan diterbitkan secara digital oleh Human Capital PT BPR Banda Raya</p>
+            <p style="font-size: 0.72rem; font-weight: 700; margin-bottom: 1.5rem;">Tanda Tangan Penerima</p>
+            <p style="font-size: 0.72rem; border-top: 1px solid currentColor; display: inline-block; padding-top: 0.25rem; min-width: 150px;">
+                {{ $record->employee?->full_name ?? 'Penerima' }}
+            </p>
         </div>
     </div>
 </div>

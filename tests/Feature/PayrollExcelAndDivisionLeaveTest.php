@@ -54,8 +54,8 @@ class PayrollExcelAndDivisionLeaveTest extends TestCase
 
         $csvPath = tempnam(sys_get_temp_dir(), 'payroll_test_') . '.csv';
         file_put_contents($csvPath, implode("\n", [
-            'NIP,Nama Pegawai,Unit Kantor,Gaji Pokok,Tunjangan Jabatan,Tunjangan Transport,Uang Makan,Uang Lembur,Potongan BPJS TK,Potongan BPJS Kes,Potongan PPh 21,Potongan Denda Telat,Potongan Kasbon,Gaji Bersih (THP),Catatan',
-            '25108888,Rina Payroll Excel,Kantor Pusat,5000000,500000,400000,500000,200000,150000,50000,100000,0,250000,6050000,Gaji November dari Excel HR',
+            'NIP,Nama Pegawai,Status PTKP,Gaji Pokok,Tunjangan Perumahan,Tunjangan Makan,Tunjangan Transport,Tunjangan Jabatan,Tunjangan Komunikasi,Tunjangan Istri,Tunjangan Anak,Lembur,Rapel,Tunj PPh psl 21,JHT 2%,JP 1%,BPJS Kes,Pinjaman,Bunga Pinjaman,PPh psl 21,Pendapatan Bersih,Rekening,Catatan',
+            '25108888,Rina Payroll Excel,K/2,5000000,300000,500000,400000,500000,150000,0,0,200000,0,0,100000,50000,50000,250000,0,100000,6500000,Mandiri Tab.01.10.08063,Gaji November dari Excel HR',
         ]));
 
         $service = app(PayrollExcelService::class);
@@ -69,7 +69,17 @@ class PayrollExcelAndDivisionLeaveTest extends TestCase
         $this->assertNotNull($payroll);
         $this->assertSame('Draft', $payroll->status);
         $this->assertSame(5000000.0, (float) $payroll->basic_salary);
-        $this->assertSame(6050000.0, (float) $payroll->net_salary);
+        $this->assertSame(6500000.0, (float) $payroll->net_salary);
+        $this->assertSame('K/2', $payroll->ptkp_status_used);
+        $this->assertSame('Mandiri Tab.01.10.08063', $payroll->bank_account_display);
+        $this->assertNotEmpty($payroll->earnings_items);
+        $this->assertNotEmpty($payroll->deduction_items);
+
+        $html = view('filament.modals.payroll-slip-detail', ['record' => $payroll])->render();
+        $this->assertStringContainsString('PT. BPR BANDARAYA', $html);
+        $this->assertStringContainsString('Tunjangan Perumahan', $html);
+        $this->assertStringContainsString('Tunjangan Komunikasi', $html);
+        $this->assertStringContainsString('Tanda Tangan Penerima', $html);
 
         $released = $service->releasePeriod(11, 2026);
         $this->assertSame(1, $released);

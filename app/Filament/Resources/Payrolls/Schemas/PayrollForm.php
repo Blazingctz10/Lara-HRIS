@@ -3,12 +3,16 @@
 namespace App\Filament\Resources\Payrolls\Schemas;
 
 use App\Models\Employee;
+use App\Models\Payroll;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\RawJs;
 
@@ -19,14 +23,26 @@ class PayrollForm
         return $schema
             ->components([
                 Section::make('Identitas Pegawai & Periode Gaji')
-                    ->description('Pilih pegawai dan bulan periode penggajian')
+                    ->description('Pilih pegawai, periode bulan/tahun, status PTKP, dan informasi rekening transfer.')
                     ->schema([
                         Grid::make(3)->schema([
                             Select::make('employee_id')
                                 ->label('Nama Pegawai')
-                                ->options(Employee::where('status', 'Active')->pluck('full_name', 'id'))
+                                ->options(Employee::where('status', 'Active')->orderBy('full_name')->pluck('full_name', 'id'))
                                 ->searchable()
-                                ->required(),
+                                ->required()
+                                ->live()
+                                ->afterStateUpdated(function ($state, Set $set): void {
+                                    $emp = $state ? Employee::find($state) : null;
+                                    if (! $emp) {
+                                        return;
+                                    }
+                                    $set('ptkp_status_used', $emp->ptkp_status ?: 'TK/0');
+                                    $acc = $emp->bank_bpr_account ?: ($emp->bank_account_number ?: '');
+                                    if ($acc !== '') {
+                                        $set('bank_account_display', $acc);
+                                    }
+                                }),
 
                             Select::make('period_month')
                                 ->label('Bulan Periode')
@@ -44,143 +60,153 @@ class PayrollForm
                                 ->numeric()
                                 ->default((int) date('Y'))
                                 ->required(),
+
+                            TextInput::make('ptkp_status_used')
+                                ->label('Status PTKP (Contoh: K/2, TK/0)')
+                                ->placeholder('K/2')
+                                ->maxLength(20),
+
+                            TextInput::make('bank_account_display')
+                                ->label('Rekening Pembayaran (Contoh: Mandiri Tab / Tab.01,10,08063)')
+                                ->placeholder('Mandiri Tab / No. Rekening')
+                                ->maxLength(120)
+                                ->columnSpan(2),
                         ]),
                     ]),
 
-                Section::make('Rincian Pendapatan (Earnings)')
-                    ->description('Gaji pokok, tunjangan resmi perbankan, dan lembur (sesuai data Excel HR)')
+                Section::make('A. Pendapatan (Pilih Kategori & Isi Nominal)')
+                    ->description('Pilih kategori pendapatan sesuai slip pegawai. Anda dapat menambah atau menghapus baris kategori sesuai kebutuhan.')
                     ->schema([
-                        Grid::make(3)->schema([
-                            TextInput::make('basic_salary')
-                                ->label('Gaji Pokok (Rp)')
-                                ->prefix('Rp')
-                                ->mask(RawJs::make('$money($input, \',\', \'.\', 0)'))
-                                ->stripCharacters('.')
-                                ->formatStateUsing(fn ($state) => $state !== null ? number_format((float) $state, 0, ',', '.') : null)
-                                ->dehydrateStateUsing(fn ($state) => filled($state) ? (int) str_replace('.', '', (string) $state) : 0)
-                                ->required(),
+                        Repeater::make('earnings_items')
+                            ->label('Rincian Pendapatan')
+                            ->schema([
+                                Grid::make(3)->schema([
+                                    Select::make('category')
+                                        ->label('Kategori Pendapatan')
+                                        ->options(Payroll::earningCategoryOptions())
+                                        ->searchable()
+                                        ->required()
+                                        ->live(),
 
-                            TextInput::make('position_allowance')
-                                ->label('Tunjangan Jabatan (Rp)')
-                                ->prefix('Rp')
-                                ->mask(RawJs::make('$money($input, \',\', \'.\', 0)'))
-                                ->stripCharacters('.')
-                                ->formatStateUsing(fn ($state) => $state !== null ? number_format((float) $state, 0, ',', '.') : '0')
-                                ->dehydrateStateUsing(fn ($state) => filled($state) ? (int) str_replace('.', '', (string) $state) : 0)
-                                ->default(0),
+                                    TextInput::make('custom_label')
+                                        ->label('Nama Kategori Custom')
+                                        ->placeholder('Tuliskan nama pendapatan...')
+                                        ->visible(fn (Get $get): bool => $get('category') === 'Lainnya')
+                                        ->required(fn (Get $get): bool => $get('category') === 'Lainnya'),
 
-                            TextInput::make('transport_allowance')
-                                ->label('Tunjangan Transport (Rp)')
-                                ->prefix('Rp')
-                                ->mask(RawJs::make('$money($input, \',\', \'.\', 0)'))
-                                ->stripCharacters('.')
-                                ->formatStateUsing(fn ($state) => $state !== null ? number_format((float) $state, 0, ',', '.') : '0')
-                                ->dehydrateStateUsing(fn ($state) => filled($state) ? (int) str_replace('.', '', (string) $state) : 0)
-                                ->default(0),
-
-                            TextInput::make('meal_allowance')
-                                ->label('Uang Makan (Rp)')
-                                ->prefix('Rp')
-                                ->mask(RawJs::make('$money($input, \',\', \'.\', 0)'))
-                                ->stripCharacters('.')
-                                ->formatStateUsing(fn ($state) => $state !== null ? number_format((float) $state, 0, ',', '.') : '0')
-                                ->dehydrateStateUsing(fn ($state) => filled($state) ? (int) str_replace('.', '', (string) $state) : 0)
-                                ->default(0),
-
-                            TextInput::make('overtime_pay')
-                                ->label('Uang Lembur (Rp)')
-                                ->prefix('Rp')
-                                ->mask(RawJs::make('$money($input, \',\', \'.\', 0)'))
-                                ->stripCharacters('.')
-                                ->formatStateUsing(fn ($state) => $state !== null ? number_format((float) $state, 0, ',', '.') : '0')
-                                ->dehydrateStateUsing(fn ($state) => filled($state) ? (int) str_replace('.', '', (string) $state) : 0)
-                                ->default(0),
-                        ]),
+                                    TextInput::make('amount')
+                                        ->label('Nominal (Rp)')
+                                        ->prefix('Rp')
+                                        ->mask(RawJs::make('$money($input, \',\', \'.\', 0)'))
+                                        ->stripCharacters('.')
+                                        ->formatStateUsing(fn ($state) => $state !== null ? number_format((float) $state, 0, ',', '.') : '0')
+                                        ->dehydrateStateUsing(fn ($state) => filled($state) ? (int) str_replace('.', '', (string) $state) : 0)
+                                        ->default(0)
+                                        ->required(),
+                                ]),
+                            ])
+                            ->default([
+                                ['category' => 'Gaji Pokok', 'amount' => 0],
+                                ['category' => 'Tunjangan Makan', 'amount' => 0],
+                                ['category' => 'Tunjangan Transport', 'amount' => 0],
+                                ['category' => 'Tunjangan Jabatan', 'amount' => 0],
+                            ])
+                            ->addActionLabel('+ Tambah Kategori Pendapatan')
+                            ->reorderableWithButtons()
+                            ->collapsible()
+                            ->live()
+                            ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculateNet($get, $set)),
                     ]),
 
-                Section::make('Rincian Potongan (Deductions)')
-                    ->description('Kewajiban BPJS, Pajak PPh 21, Denda Keterlambatan dan Kasbon')
+                Section::make('B. Pengurangan (Pilih Kategori & Isi Nominal)')
+                    ->description('Pilih kategori potongan/pengurangan sesuai slip pegawai. Hapus atau tambahkan kategori sesuai kebutuhan.')
                     ->schema([
-                        Grid::make(3)->schema([
-                            TextInput::make('bpjs_tk_deduction')
-                                ->label('BPJS Ketenagakerjaan (Rp)')
-                                ->prefix('Rp')
-                                ->mask(RawJs::make('$money($input, \',\', \'.\', 0)'))
-                                ->stripCharacters('.')
-                                ->formatStateUsing(fn ($state) => $state !== null ? number_format((float) $state, 0, ',', '.') : '0')
-                                ->dehydrateStateUsing(fn ($state) => filled($state) ? (int) str_replace('.', '', (string) $state) : 0)
-                                ->default(0),
+                        Repeater::make('deduction_items')
+                            ->label('Rincian Pengurangan')
+                            ->schema([
+                                Grid::make(3)->schema([
+                                    Select::make('category')
+                                        ->label('Kategori Pengurangan')
+                                        ->options(Payroll::deductionCategoryOptions())
+                                        ->searchable()
+                                        ->required()
+                                        ->live(),
 
-                            TextInput::make('bpjs_kes_deduction')
-                                ->label('BPJS Kesehatan (Rp)')
-                                ->prefix('Rp')
-                                ->mask(RawJs::make('$money($input, \',\', \'.\', 0)'))
-                                ->stripCharacters('.')
-                                ->formatStateUsing(fn ($state) => $state !== null ? number_format((float) $state, 0, ',', '.') : '0')
-                                ->dehydrateStateUsing(fn ($state) => filled($state) ? (int) str_replace('.', '', (string) $state) : 0)
-                                ->default(0),
+                                    TextInput::make('custom_label')
+                                        ->label('Nama Potongan Custom')
+                                        ->placeholder('Tuliskan nama potongan...')
+                                        ->visible(fn (Get $get): bool => $get('category') === 'Lainnya')
+                                        ->required(fn (Get $get): bool => $get('category') === 'Lainnya'),
 
-                            TextInput::make('pph21_deduction')
-                                ->label('Pajak PPh 21 (Rp)')
-                                ->prefix('Rp')
-                                ->mask(RawJs::make('$money($input, \',\', \'.\', 0)'))
-                                ->stripCharacters('.')
-                                ->formatStateUsing(fn ($state) => $state !== null ? number_format((float) $state, 0, ',', '.') : '0')
-                                ->dehydrateStateUsing(fn ($state) => filled($state) ? (int) str_replace('.', '', (string) $state) : 0)
-                                ->default(0),
-
-                            TextInput::make('late_penalty_deduction')
-                                ->label('Denda Keterlambatan (Rp)')
-                                ->prefix('Rp')
-                                ->mask(RawJs::make('$money($input, \',\', \'.\', 0)'))
-                                ->stripCharacters('.')
-                                ->formatStateUsing(fn ($state) => $state !== null ? number_format((float) $state, 0, ',', '.') : '0')
-                                ->dehydrateStateUsing(fn ($state) => filled($state) ? (int) str_replace('.', '', (string) $state) : 0)
-                                ->default(0),
-
-                            TextInput::make('loan_deduction')
-                                ->label('Potongan Kasbon / Pinjaman (Rp)')
-                                ->prefix('Rp')
-                                ->mask(RawJs::make('$money($input, \',\', \'.\', 0)'))
-                                ->stripCharacters('.')
-                                ->formatStateUsing(fn ($state) => $state !== null ? number_format((float) $state, 0, ',', '.') : '0')
-                                ->dehydrateStateUsing(fn ($state) => filled($state) ? (int) str_replace('.', '', (string) $state) : 0)
-                                ->default(0),
-                        ]),
+                                    TextInput::make('amount')
+                                        ->label('Nominal (Rp)')
+                                        ->prefix('Rp')
+                                        ->mask(RawJs::make('$money($input, \',\', \'.\', 0)'))
+                                        ->stripCharacters('.')
+                                        ->formatStateUsing(fn ($state) => $state !== null ? number_format((float) $state, 0, ',', '.') : '0')
+                                        ->dehydrateStateUsing(fn ($state) => filled($state) ? (int) str_replace('.', '', (string) $state) : 0)
+                                        ->default(0)
+                                        ->required(),
+                                ]),
+                            ])
+                            ->default([
+                                ['category' => 'JHT 2%', 'amount' => 0],
+                                ['category' => 'JP 1%', 'amount' => 0],
+                                ['category' => 'BPJS Kes', 'amount' => 0],
+                                ['category' => 'PPh psl 21', 'amount' => 0],
+                            ])
+                            ->addActionLabel('+ Tambah Kategori Pengurangan')
+                            ->reorderableWithButtons()
+                            ->collapsible()
+                            ->live()
+                            ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculateNet($get, $set)),
                     ]),
 
-                Section::make('Hasil Akhir & Status Pembayaran')
+                Section::make('Hasil Akhir & Distribusi Slip Gaji')
                     ->schema([
                         Grid::make(3)->schema([
                             TextInput::make('net_salary')
-                                ->label('Gaji Bersih / Take Home Pay (Rp)')
+                                ->label('Pendapatan Bersih (Take Home Pay)')
                                 ->prefix('Rp')
                                 ->mask(RawJs::make('$money($input, \',\', \'.\', 0)'))
                                 ->stripCharacters('.')
-                                ->formatStateUsing(fn ($state) => $state !== null ? number_format((float) $state, 0, ',', '.') : null)
+                                ->formatStateUsing(fn ($state) => $state !== null ? number_format((float) $state, 0, ',', '.') : '0')
                                 ->dehydrateStateUsing(fn ($state) => filled($state) ? (int) str_replace('.', '', (string) $state) : 0)
                                 ->required(),
 
                             DatePicker::make('payment_date')
-                                ->label('Tanggal Pembayaran')
+                                ->label('Tanggal Slip / Rilis')
                                 ->default(now()),
 
                             Select::make('status')
-                                ->label('Status Slip Gaji')
+                                ->label('Status Distribusi Slip')
                                 ->options([
-                                    'Draft' => 'Draf (Sedang Dihitung)',
-                                    'Approved' => 'Disetujui (Siap Rilis)',
-                                    'Paid' => 'Dibayarkan / Rilis ke Pegawai',
+                                    'Draft' => 'Draf (Belum Dirilis ke Pegawai)',
+                                    'Approved' => 'Disetujui (Tampil di Portal)',
+                                    'Paid' => 'Dirilis / Dibayarkan (Tampil di Portal)',
                                 ])
                                 ->default('Draft')
                                 ->required(),
                         ]),
 
                         Textarea::make('notes')
-                            ->label('Catatan Payroll')
-                            ->placeholder('Tambahkan keterangan tambahan jika ada...')
-                            ->columnSpanFull(),
+                            ->label('Catatan Slip Gaji (Opsional)')
+                            ->rows(2)
+                            ->placeholder('Catatan tambahan dari HR...'),
                     ]),
             ]);
+    }
+
+    private static function recalculateNet(Get $get, Set $set): void
+    {
+        $earnings = collect($get('earnings_items') ?? [])->sum(function ($item) {
+            return (int) str_replace('.', '', (string) ($item['amount'] ?? 0));
+        });
+        $deductions = collect($get('deduction_items') ?? [])->sum(function ($item) {
+            return (int) str_replace('.', '', (string) ($item['amount'] ?? 0));
+        });
+
+        $net = max(0, $earnings - $deductions);
+        $set('net_salary', number_format($net, 0, ',', '.'));
     }
 }

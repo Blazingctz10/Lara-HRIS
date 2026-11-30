@@ -16,8 +16,7 @@ class PayrollExcelService
     ) {}
 
     /**
-     * Unduh template Excel (.xlsx) Payroll resmi berisi daftar pegawai aktif.
-     * Ibu HR tinggal mengisi nominal hasil hitungan Excel lalu mengunggahnya kembali.
+     * Unduh template Excel (.xlsx) Payroll resmi sesuai struktur slip PT. BPR BANDARAYA.
      */
     public function downloadTemplate(int $month, int $year): StreamedResponse
     {
@@ -33,21 +32,31 @@ class PayrollExcelService
         $rows = [];
         foreach ($employees as $emp) {
             $basic = (float) ($emp->basic_salary ?? 0);
+            $rekening = $emp->bank_bpr_account ?: ($emp->bank_account_number ?: '');
+
             $rows[] = [
                 ['value' => $emp->nip, 'class' => 'td-nip'],
                 ['value' => $emp->full_name, 'class' => 'td-bold'],
-                ['value' => $emp->branch?->name ?? 'Kantor Pusat'],
+                ['value' => $emp->ptkp_status ?? 'TK/0', 'class' => 'td-center'],
                 ['value' => number_format($basic, 0, '.', ''), 'class' => 'td-rp'],
-                ['value' => '0', 'class' => 'td-rp'],
-                ['value' => '0', 'class' => 'td-rp'],
-                ['value' => '0', 'class' => 'td-rp'],
-                ['value' => '0', 'class' => 'td-rp'],
-                ['value' => '0', 'class' => 'td-rp-deduct'],
-                ['value' => '0', 'class' => 'td-rp-deduct'],
-                ['value' => '0', 'class' => 'td-rp-deduct'],
-                ['value' => '0', 'class' => 'td-rp-deduct'],
-                ['value' => '0', 'class' => 'td-rp-deduct'],
+                ['value' => '0', 'class' => 'td-rp'], // Tunjangan Perumahan
+                ['value' => '0', 'class' => 'td-rp'], // Tunjangan Makan
+                ['value' => '0', 'class' => 'td-rp'], // Tunjangan Transport
+                ['value' => '0', 'class' => 'td-rp'], // Tunjangan Jabatan
+                ['value' => '0', 'class' => 'td-rp'], // Tunjangan Komunikasi
+                ['value' => '0', 'class' => 'td-rp'], // Tunjangan Istri
+                ['value' => '0', 'class' => 'td-rp'], // Tunjangan Anak
+                ['value' => '0', 'class' => 'td-rp'], // Lembur
+                ['value' => '0', 'class' => 'td-rp'], // Rapel
+                ['value' => '0', 'class' => 'td-rp'], // Tunj PPh psl 21
+                ['value' => '0', 'class' => 'td-rp-deduct'], // JHT 2%
+                ['value' => '0', 'class' => 'td-rp-deduct'], // JP 1%
+                ['value' => '0', 'class' => 'td-rp-deduct'], // BPJS Kes
+                ['value' => '0', 'class' => 'td-rp-deduct'], // Pinjaman
+                ['value' => '0', 'class' => 'td-rp-deduct'], // Bunga Pinjaman
+                ['value' => '0', 'class' => 'td-rp-deduct'], // PPh psl 21
                 ['value' => number_format($basic, 0, '.', ''), 'class' => 'td-rp-highlight td-bold'],
+                ['value' => $rekening, 'class' => 'td-text'],
                 ['value' => '', 'class' => 'td-text'],
             ];
         }
@@ -55,23 +64,31 @@ class PayrollExcelService
         return BprExcelExport::stream(
             $filename,
             'Input Payroll',
-            'TEMPLATE INPUT PAYROLL DARI EXCEL HR (PT BPR BANDA RAYA)',
+            'TEMPLATE INPUT PAYROLL DARI EXCEL HR (PT. BPR BANDARAYA)',
             $periodLabel,
             [
                 ['label' => 'NIP'],
                 ['label' => 'Nama Pegawai'],
-                ['label' => 'Unit Kantor'],
+                ['label' => 'Status PTKP'],
                 ['label' => 'Gaji Pokok'],
-                ['label' => 'Tunjangan Jabatan'],
+                ['label' => 'Tunjangan Perumahan'],
+                ['label' => 'Tunjangan Makan'],
                 ['label' => 'Tunjangan Transport'],
-                ['label' => 'Uang Makan'],
-                ['label' => 'Uang Lembur'],
-                ['label' => 'Potongan BPJS TK'],
-                ['label' => 'Potongan BPJS Kes'],
-                ['label' => 'Potongan PPh 21'],
-                ['label' => 'Potongan Denda Telat'],
-                ['label' => 'Potongan Kasbon'],
-                ['label' => 'Gaji Bersih (THP)'],
+                ['label' => 'Tunjangan Jabatan'],
+                ['label' => 'Tunjangan Komunikasi'],
+                ['label' => 'Tunjangan Istri'],
+                ['label' => 'Tunjangan Anak'],
+                ['label' => 'Lembur'],
+                ['label' => 'Rapel'],
+                ['label' => 'Tunj PPh psl 21'],
+                ['label' => 'JHT 2%'],
+                ['label' => 'JP 1%'],
+                ['label' => 'BPJS Kes'],
+                ['label' => 'Pinjaman'],
+                ['label' => 'Bunga Pinjaman'],
+                ['label' => 'PPh psl 21'],
+                ['label' => 'Pendapatan Bersih'],
+                ['label' => 'Rekening'],
                 ['label' => 'Catatan'],
             ],
             $rows,
@@ -100,20 +117,15 @@ class PayrollExcelService
 
         foreach ($rawRows as $idx => $row) {
             $normalized = array_map(fn ($v) => $this->normalizeHeader((string) $v), $row);
-            $hasNip = false;
-            $hasName = false;
-            foreach ($normalized as $colIdx => $h) {
-                if ($h === 'nip' || str_contains($h, 'nik_pegawai')) {
-                    $hasNip = true;
-                    $colMap['nip'] = $colIdx;
-                }
-                if (str_contains($h, 'nama')) {
-                    $hasName = true;
-                    $colMap['name'] ??= $colIdx;
+            $hasNipOrName = false;
+            foreach ($normalized as $h) {
+                if ($h === 'nip' || $h === 'npp' || str_contains($h, 'nama')) {
+                    $hasNipOrName = true;
+                    break;
                 }
             }
 
-            if ($hasNip || $hasName) {
+            if ($hasNipOrName) {
                 $headerIndex = $idx;
                 $colMap = $this->buildColumnMap($normalized);
                 break;
@@ -131,6 +143,30 @@ class PayrollExcelService
 
         $employeesByNip = Employee::all()->keyBy(fn (Employee $e) => trim((string) $e->nip));
         $employeesByName = Employee::all()->keyBy(fn (Employee $e) => mb_strtolower(trim((string) $e->full_name)));
+
+        $earningColumns = [
+            'basic' => 'Gaji Pokok',
+            'housing' => 'Tunjangan Perumahan',
+            'meal' => 'Tunjangan Makan',
+            'transport' => 'Tunjangan Transport',
+            'position' => 'Tunjangan Jabatan',
+            'comm' => 'Tunjangan Komunikasi',
+            'spouse' => 'Tunjangan Istri',
+            'child' => 'Tunjangan Anak',
+            'overtime' => 'Lembur',
+            'rapel' => 'Rapel',
+            'tunj_pph21' => 'Tunj PPh psl 21',
+        ];
+
+        $deductionColumns = [
+            'jht' => 'JHT 2%',
+            'jp' => 'JP 1%',
+            'bpjs_kes' => 'BPJS Kes',
+            'loan' => 'Pinjaman',
+            'loan_interest' => 'Bunga Pinjaman',
+            'pph21' => 'PPh psl 21',
+            'late' => 'Denda Keterlambatan',
+        ];
 
         $imported = 0;
         $skipped = 0;
@@ -160,25 +196,38 @@ class PayrollExcelService
                     continue;
                 }
 
-                $basic = $this->parseMoney($row, $colMap['basic'] ?? null);
-                $posAllow = $this->parseMoney($row, $colMap['position'] ?? null);
-                $transAllow = $this->parseMoney($row, $colMap['transport'] ?? null);
-                $mealAllow = $this->parseMoney($row, $colMap['meal'] ?? null);
-                $overtimePay = $this->parseMoney($row, $colMap['overtime'] ?? null);
+                $earningsItems = [];
+                $totalEarnings = 0.0;
+                foreach ($earningColumns as $key => $label) {
+                    $val = $this->parseMoney($row, $colMap[$key] ?? null);
+                    if ($val > 0 || $key === 'basic') {
+                        $earningsItems[] = ['category' => $label, 'amount' => $val];
+                    }
+                    $totalEarnings += $val;
+                }
 
-                $bpjsTk = $this->parseMoney($row, $colMap['bpjs_tk'] ?? null);
-                $bpjsKes = $this->parseMoney($row, $colMap['bpjs_kes'] ?? null);
-                $pph21 = $this->parseMoney($row, $colMap['pph21'] ?? null);
-                $latePenalty = $this->parseMoney($row, $colMap['late'] ?? null);
-                $loan = $this->parseMoney($row, $colMap['loan'] ?? null);
-
-                $totalAllowances = $posAllow + $transAllow + $mealAllow + $overtimePay;
-                $totalDeductions = $bpjsTk + $bpjsKes + $pph21 + $latePenalty + $loan;
+                $deductionItems = [];
+                $totalDeductions = 0.0;
+                foreach ($deductionColumns as $key => $label) {
+                    $val = $this->parseMoney($row, $colMap[$key] ?? null);
+                    if ($val > 0) {
+                        $deductionItems[] = ['category' => $label, 'amount' => $val];
+                    }
+                    $totalDeductions += $val;
+                }
 
                 $importedNet = $this->parseMoney($row, $colMap['net'] ?? null);
                 $netSalary = $importedNet > 0
                     ? $importedNet
-                    : max(0, ($basic + $totalAllowances) - $totalDeductions);
+                    : max(0, $totalEarnings - $totalDeductions);
+
+                $ptkp = isset($colMap['ptkp']) && trim((string) ($row[$colMap['ptkp']] ?? '')) !== ''
+                    ? trim((string) $row[$colMap['ptkp']])
+                    : ($employee->ptkp_status ?? 'TK/0');
+
+                $bankDisplay = isset($colMap['bank']) && trim((string) ($row[$colMap['bank']] ?? '')) !== ''
+                    ? trim((string) $row[$colMap['bank']])
+                    : ($employee->bank_bpr_account ?: ($employee->bank_account_number ?: null));
 
                 $notes = isset($colMap['notes']) ? trim((string) ($row[$colMap['notes']] ?? '')) : '';
 
@@ -189,21 +238,11 @@ class PayrollExcelService
                         'period_year' => $year,
                     ],
                     [
-                        'basic_salary' => $basic,
-                        'position_allowance' => $posAllow,
-                        'transport_allowance' => $transAllow,
-                        'meal_allowance' => $mealAllow,
-                        'overtime_pay' => $overtimePay,
-                        'reimbursement_pay' => 0,
-                        'allowances' => $totalAllowances,
-                        'deductions' => $totalDeductions,
-                        'bpjs_tk_deduction' => $bpjsTk,
-                        'bpjs_kes_deduction' => $bpjsKes,
-                        'pph21_deduction' => $pph21,
-                        'late_penalty_deduction' => $latePenalty,
-                        'loan_deduction' => $loan,
+                        'earnings_items' => $earningsItems,
+                        'deduction_items' => $deductionItems,
                         'net_salary' => $netSalary,
-                        'ptkp_status_used' => $employee->ptkp_status ?? 'TK/0',
+                        'ptkp_status_used' => $ptkp,
+                        'bank_account_display' => $bankDisplay,
                         'payment_date' => $paymentDate,
                         'status' => $status,
                         'notes' => $notes !== '' ? $notes : 'Diimpor dari Excel Payroll HR',
@@ -261,32 +300,52 @@ class PayrollExcelService
     {
         $map = [];
         foreach ($normalizedHeaders as $idx => $h) {
-            if ($h === 'nip') {
+            if ($h === 'nip' || $h === 'npp') {
                 $map['nip'] = $idx;
             } elseif (str_contains($h, 'nama')) {
                 $map['name'] ??= $idx;
+            } elseif (str_contains($h, 'ptkp') || $h === 'status') {
+                $map['ptkp'] = $idx;
             } elseif (str_contains($h, 'gaji_pokok') || $h === 'gapok') {
                 $map['basic'] = $idx;
-            } elseif (str_contains($h, 'jabatan')) {
-                $map['position'] = $idx;
-            } elseif (str_contains($h, 'transport')) {
-                $map['transport'] = $idx;
+            } elseif (str_contains($h, 'perumahan')) {
+                $map['housing'] = $idx;
             } elseif (str_contains($h, 'makan')) {
                 $map['meal'] = $idx;
+            } elseif (str_contains($h, 'transport')) {
+                $map['transport'] = $idx;
+            } elseif (str_contains($h, 'jabatan')) {
+                $map['position'] = $idx;
+            } elseif (str_contains($h, 'komunikasi')) {
+                $map['comm'] = $idx;
+            } elseif (str_contains($h, 'istri')) {
+                $map['spouse'] = $idx;
+            } elseif (str_contains($h, 'anak')) {
+                $map['child'] = $idx;
             } elseif (str_contains($h, 'lembur') || str_contains($h, 'overtime')) {
                 $map['overtime'] = $idx;
-            } elseif (str_contains($h, 'bpjs_tk') || str_contains($h, 'ketenagakerjaan')) {
-                $map['bpjs_tk'] = $idx;
+            } elseif (str_contains($h, 'rapel')) {
+                $map['rapel'] = $idx;
+            } elseif (str_contains($h, 'tunj_pph') || str_contains($h, 'tunjangan_pph')) {
+                $map['tunj_pph21'] = $idx;
+            } elseif (str_contains($h, 'jht') || str_contains($h, 'bpjs_tk')) {
+                $map['jht'] = $idx;
+            } elseif ($h === 'jp_1' || str_contains($h, 'jp_1') || $h === 'jp') {
+                $map['jp'] = $idx;
             } elseif (str_contains($h, 'bpjs_kes') || str_contains($h, 'kesehatan')) {
                 $map['bpjs_kes'] = $idx;
+            } elseif (str_contains($h, 'bunga_pinjaman') || str_contains($h, 'bunga')) {
+                $map['loan_interest'] = $idx;
+            } elseif (str_contains($h, 'pinjaman') || str_contains($h, 'kasbon')) {
+                $map['loan'] = $idx;
             } elseif (str_contains($h, 'pph') || str_contains($h, 'pajak')) {
                 $map['pph21'] = $idx;
             } elseif (str_contains($h, 'denda') || str_contains($h, 'telat')) {
                 $map['late'] = $idx;
-            } elseif (str_contains($h, 'kasbon') || str_contains($h, 'pinjaman')) {
-                $map['loan'] = $idx;
             } elseif (str_contains($h, 'bersih') || str_contains($h, 'thp') || str_contains($h, 'take_home')) {
                 $map['net'] = $idx;
+            } elseif (str_contains($h, 'rekening') || str_contains($h, 'mandiri') || str_contains($h, 'tab')) {
+                $map['bank'] = $idx;
             } elseif (str_contains($h, 'catatan') || str_contains($h, 'notes') || str_contains($h, 'keterangan')) {
                 $map['notes'] = $idx;
             }
@@ -311,7 +370,6 @@ class PayrollExcelService
             return 0.0;
         }
 
-        // Tangani format Indonesia (1.500.000,00) atau internasional (1500000.00)
         if (str_contains($clean, ',') && str_contains($clean, '.')) {
             $clean = str_replace('.', '', $clean);
             $clean = str_replace(',', '.', $clean);
