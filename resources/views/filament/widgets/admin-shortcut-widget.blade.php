@@ -2,9 +2,8 @@
     @php
         $data = $this->getData();
         $role = $data['role'] ?? 'employee';
-        $unpaidClaimsCount = $data['unpaidClaimsCount'];
-        $pendingLeaveCount = $data['pendingLeaveCount'];
-        $newApplicantsCount = $data['newApplicantsCount'];
+        $pendingLeaveCount = $data['pendingLeaveCount'] ?? 0;
+        $newApplicantsCount = $data['newApplicantsCount'] ?? 0;
         $totalUsersCount = $data['totalUsersCount'] ?? 0;
         $dispensationCount = $data['dispensationCount'] ?? 0;
         $overtimePendingCount = $data['overtimePendingCount'] ?? 0;
