@@ -32,7 +32,7 @@ class BranchResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return in_array(auth()->user()?->role, ['super_admin', 'hr_admin', 'direksi']);
+        return in_array(auth()->user()?->role, ['super_admin', 'it_maintenance', 'hr_admin', 'direksi']);
     }
 
     public static function canCreate(): bool
@@ -42,7 +42,7 @@ class BranchResource extends Resource
 
     public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
     {
-        return in_array(auth()->user()?->role, ['super_admin', 'hr_admin']);
+        return in_array(auth()->user()?->role, ['super_admin', 'it_maintenance', 'hr_admin']);
     }
 
     public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
@@ -57,7 +57,7 @@ class BranchResource extends Resource
 
     public static function shouldRegisterNavigation(): bool
     {
-        return in_array(auth()->user()?->role, ['super_admin', 'hr_admin', 'direksi']);
+        return in_array(auth()->user()?->role, ['super_admin', 'it_maintenance', 'hr_admin', 'direksi']);
     }
 
     public static function form(Schema $schema): Schema

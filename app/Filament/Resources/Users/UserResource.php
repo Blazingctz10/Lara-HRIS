@@ -32,27 +32,43 @@ class UserResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->isSuperAdmin() ?? false;
+        return auth()->user()?->isItStaff() ?? false;
     }
 
     public static function canCreate(): bool
     {
-        return auth()->user()?->isSuperAdmin() ?? false;
+        return auth()->user()?->isItStaff() ?? false;
     }
 
     public static function canEdit($record): bool
     {
-        return auth()->user()?->isSuperAdmin() ?? false;
+        $user = auth()->user();
+        if (! $user?->isItStaff()) {
+            return false;
+        }
+        if ($user->isItMaintenance() && $record?->role === 'super_admin') {
+            return false;
+        }
+
+        return true;
     }
 
     public static function canDelete($record): bool
     {
-        return auth()->user()?->isSuperAdmin() ?? false;
+        $user = auth()->user();
+        if (! $user?->isItStaff()) {
+            return false;
+        }
+        if ($user->isItMaintenance() && $record?->role === 'super_admin') {
+            return false;
+        }
+
+        return $record?->id !== $user->id;
     }
 
     public static function shouldRegisterNavigation(): bool
     {
-        return auth()->user()?->isSuperAdmin() ?? false;
+        return auth()->user()?->isItStaff() ?? false;
     }
 
     public static function form(Schema $schema): Schema

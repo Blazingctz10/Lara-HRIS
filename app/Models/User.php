@@ -61,7 +61,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
         }
 
         if ($panel->getId() === 'admin') {
-            return in_array($this->role, ['super_admin', 'hr_admin', 'branch_manager', 'division_leader', 'direksi', 'compliance']);
+            return in_array($this->role, ['super_admin', 'it_maintenance', 'hr_admin', 'branch_manager', 'division_leader', 'direksi', 'compliance']);
         }
 
         if ($panel->getId() === 'portal') {
@@ -74,6 +74,16 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
     public function isSuperAdmin(): bool
     {
         return $this->role === 'super_admin';
+    }
+
+    public function isItMaintenance(): bool
+    {
+        return $this->role === 'it_maintenance';
+    }
+
+    public function isItStaff(): bool
+    {
+        return in_array($this->role, ['super_admin', 'it_maintenance'], true);
     }
 
     public function isDireksi(): bool

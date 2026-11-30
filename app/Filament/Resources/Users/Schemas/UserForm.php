@@ -69,15 +69,25 @@ class UserForm
 
                             Select::make('role')
                                 ->label('Role & Tingkat Otoritas Sistem')
-                                ->options([
-                                    'super_admin' => 'IT Administrator (Akses Penuh Seluruh Sistem & Backup)',
-                                    'direksi' => 'Direksi (TTD Persetujuan Final Cuti & Pengawasan Eksekutif)',
-                                    'hr_admin' => 'Human Capital / HR Officer (SDM, Payroll & Pengawasan Cuti)',
-                                    'division_leader' => 'Leader Divisi (TTD Cuti Div. Operasional / Kredit Support / Manager Bisnis)',
-                                    'branch_manager' => 'Pemimpin Cabang (Pincab - TTD Cuti & Operasional Cabang)',
-                                    'compliance' => 'Petugas Kepatuhan / Compliance (Pengelolaan Kebijakan & Regulasi Bank)',
-                                    'employee' => 'Karyawan / Staf (ESS Portal Presensi, Cuti & Slip Gaji)',
-                                ])
+                                ->options(function (): array {
+                                    $options = [
+                                        'it_maintenance' => 'IT Pemeliharaan (Kelola Akun, Log Sistem & Teknis — Tanpa Data Gaji/HR)',
+                                        'direksi' => 'Direksi (TTD Persetujuan Final Cuti & Pengawasan Eksekutif)',
+                                        'hr_admin' => 'Human Capital / HR Officer (SDM, Payroll & Pengawasan Cuti)',
+                                        'division_leader' => 'Leader Divisi (TTD Cuti Div. Operasional / Kredit Support / Manager Bisnis)',
+                                        'branch_manager' => 'Pemimpin Cabang (Pincab - TTD Cuti & Operasional Cabang)',
+                                        'compliance' => 'Petugas Kepatuhan / Compliance (Pengelolaan Kebijakan & Regulasi Bank)',
+                                        'employee' => 'Karyawan / Staf (ESS Portal Presensi, Cuti & Slip Gaji)',
+                                    ];
+
+                                    if (auth()->user()?->isSuperAdmin()) {
+                                        return [
+                                            'super_admin' => 'IT Administrator Utama (Akses Penuh Seluruh Sistem & Backup)',
+                                        ] + $options;
+                                    }
+
+                                    return $options;
+                                })
                                 ->default('employee')
                                 ->live()
                                 ->required(),

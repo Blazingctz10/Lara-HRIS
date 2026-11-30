@@ -21,7 +21,7 @@ class BankStatsOverview extends BaseWidget
 
     public static function canView(): bool
     {
-        return in_array(auth()->user()?->role, ['super_admin', 'hr_admin', 'branch_manager', 'direksi', 'compliance']);
+        return in_array(auth()->user()?->role, ['super_admin', 'it_maintenance', 'hr_admin', 'branch_manager', 'direksi', 'compliance']);
     }
 
     protected function getStats(): array
@@ -79,6 +79,36 @@ class BankStatsOverview extends BaseWidget
                     ->description($draftPayroll > 0 ? 'Menunggu rilis ke pegawai' : 'Semua slip telah dirilis')
                     ->descriptionIcon('heroicon-o-banknotes')
                     ->color($draftPayroll > 0 ? 'warning' : 'gray'),
+            ];
+        }
+
+        // 1b. IT PEMELIHARAAN SISTEM (Zero-Leak: Tanpa Data Gaji, Cuti & HR)
+        if ($user && $user->role === 'it_maintenance') {
+            $deviceCount = \App\Models\FingerprintDevice::count();
+
+            return [
+                Stat::make('Akun Sistem Aktif', "{$activeUsers} Akun")
+                    ->description('Manajemen kredensial & hak akses')
+                    ->descriptionIcon('heroicon-o-users')
+                    ->color('primary')
+                    ->url('/admin/users'),
+
+                Stat::make('Jaringan Kantor BPR', "{$totalBranches} Kantor")
+                    ->description('Konfigurasi cabang & koordinat')
+                    ->descriptionIcon('heroicon-o-building-office-2')
+                    ->color('info')
+                    ->url('/admin/branches'),
+
+                Stat::make('Mesin Fingerprint', "{$deviceCount} Unit")
+                    ->description('Integrasi perangkat Solution X105')
+                    ->descriptionIcon('heroicon-o-finger-print')
+                    ->color('gray'),
+
+                Stat::make('Audit Log & Sistem', 'Aktif')
+                    ->description('Pantau log error & aktivitas login')
+                    ->descriptionIcon('heroicon-o-shield-check')
+                    ->color('success')
+                    ->url('/admin/system-logs'),
             ];
         }
 

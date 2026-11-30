@@ -40,8 +40,10 @@ class UsersTable
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'super_admin' => 'danger',
+                        'it_maintenance' => 'info',
                         'direksi' => 'success',
                         'hr_admin' => 'primary',
+                        'division_leader' => 'warning',
                         'compliance' => 'warning',
                         'branch_manager' => 'info',
                         'employee' => 'gray',
@@ -49,8 +51,10 @@ class UsersTable
                     })
                     ->formatStateUsing(fn (string $state): string => match ($state) {
                         'super_admin' => 'IT Administrator',
+                        'it_maintenance' => 'IT Pemeliharaan',
                         'direksi' => 'Direksi',
                         'hr_admin' => 'HR Officer',
+                        'division_leader' => 'Leader Divisi',
                         'compliance' => 'Petugas Kepatuhan',
                         'branch_manager' => 'Pemimpin Cabang',
                         'employee' => 'Karyawan (ESS)',
@@ -95,8 +99,10 @@ class UsersTable
                     ->label('Role Sistem')
                     ->options([
                         'super_admin' => 'IT Administrator',
+                        'it_maintenance' => 'IT Pemeliharaan',
                         'direksi' => 'Direksi',
                         'hr_admin' => 'HR Officer',
+                        'division_leader' => 'Leader Divisi',
                         'compliance' => 'Petugas Kepatuhan',
                         'branch_manager' => 'Pemimpin Cabang',
                         'employee' => 'Karyawan (ESS)',
