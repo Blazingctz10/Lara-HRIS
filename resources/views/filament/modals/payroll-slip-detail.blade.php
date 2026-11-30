@@ -283,6 +283,10 @@
         }
 
         @media print {
+            @page {
+                size: A4 portrait;
+                margin: 7mm 9mm;
+            }
             body * { visibility: hidden !important; }
             .bpr-slip-root, .bpr-slip-root * {
                 visibility: visible !important;
@@ -292,9 +296,83 @@
             }
             .bpr-slip-root {
                 position: fixed !important;
-                inset: 0 !important;
-                padding: 24px !important;
+                top: 0 !important;
+                left: 0 !important;
+                right: 0 !important;
+                width: 100% !important;
+                max-height: 136mm !important;
+                padding: 4px 6px !important;
+                gap: 6px !important;
+                font-size: 9.5px !important;
                 z-index: 999999 !important;
+                overflow: hidden !important;
+            }
+            .bpr-slip-header {
+                padding-bottom: 5px !important;
+                margin-bottom: 0 !important;
+            }
+            .bpr-slip-logo-img {
+                height: 26px !important;
+            }
+            .bpr-slip-title {
+                font-size: 12px !important;
+                line-height: 1.15 !important;
+            }
+            .bpr-slip-period,
+            .bpr-slip-meta {
+                font-size: 9px !important;
+                line-height: 1.2 !important;
+            }
+            .bpr-slip-badge {
+                padding: 2px 7px !important;
+                font-size: 8.5px !important;
+            }
+            .bpr-slip-info-grid {
+                padding: 5px 8px !important;
+                gap: 3px 10px !important;
+                border-radius: 6px !important;
+            }
+            .bpr-slip-info-label {
+                font-size: 8px !important;
+            }
+            .bpr-slip-info-val {
+                font-size: 9.5px !important;
+            }
+            .bpr-slip-cols {
+                gap: 8px !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+            .bpr-slip-card {
+                border-radius: 6px !important;
+            }
+            .bpr-slip-card-head {
+                padding: 4px 8px !important;
+                font-size: 9.5px !important;
+            }
+            .bpr-slip-rows {
+                padding: 3px 8px !important;
+            }
+            .bpr-slip-row {
+                padding: 2px 0 !important;
+                font-size: 9.5px !important;
+            }
+            .bpr-slip-card-foot {
+                padding: 4px 8px !important;
+                font-size: 10px !important;
+            }
+            .bpr-slip-net-box {
+                padding: 6px 10px !important;
+                border-radius: 6px !important;
+            }
+            .bpr-slip-net-label {
+                font-size: 8.5px !important;
+            }
+            .bpr-slip-net-amount {
+                font-size: 14px !important;
+            }
+            .bpr-slip-net-right p {
+                margin: 1px 0 !important;
+                font-size: 8.5px !important;
             }
             .bpr-slip-no-print { display: none !important; }
         }
