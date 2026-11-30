@@ -5,7 +5,7 @@
    ============================================================================= */
 
 :root {
-    color-scheme: light dark;
+    color-scheme: light;
 
     --bento-font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 
@@ -76,6 +76,8 @@
 }
 
 .dark {
+    color-scheme: dark;
+
     /* Dark Mode: Standard Clean Modern SaaS Dark (Neutral Slate/Charcoal, Zero Heavy Green Cave) */
     --bento-bg: #0F1115;
     --bento-bg-mesh: #0F1115;
@@ -485,6 +487,54 @@ body.fi-body {
     border: 1px solid var(--bento-border) !important;
     border-radius: var(--bento-radius-card) !important;
     box-shadow: var(--bento-shadow-overlay) !important;
+}
+
+/* =============================================================================
+   5b. DROPDOWN & SELECT STANDARDIZATION (Custom + Native Fallback)
+   ============================================================================= */
+select,
+select option,
+select optgroup,
+.fi-select-input,
+.fi-select-input option {
+    background-color: var(--bento-surface) !important;
+    color: var(--bento-text) !important;
+}
+
+.choices__inner,
+.fi-fo-select .fi-input-wrp {
+    background: var(--bento-surface) !important;
+    border-color: var(--bento-border-strong) !important;
+    border-radius: var(--bento-radius-input) !important;
+    color: var(--bento-text) !important;
+}
+
+.choices__list--dropdown,
+.choices__list[aria-expanded],
+.fi-fo-select-panel,
+.fi-select-panel {
+    background: var(--bento-surface) !important;
+    border: 1px solid var(--bento-border) !important;
+    border-radius: var(--bento-radius-card) !important;
+    box-shadow: var(--bento-shadow-overlay) !important;
+    color: var(--bento-text) !important;
+}
+
+.choices__list--dropdown .choices__item--selectable,
+.choices__list[aria-expanded] .choices__item--selectable,
+.fi-dropdown-list-item-btn,
+.fi-fo-select-option {
+    color: var(--bento-text) !important;
+    border-radius: 10px !important;
+}
+
+.choices__list--dropdown .choices__item--selectable.is-highlighted,
+.choices__list[aria-expanded] .choices__item--selectable.is-highlighted,
+.fi-dropdown-list-item-btn:hover,
+.fi-fo-select-option:hover,
+.fi-fo-select-option[aria-selected="true"] {
+    background: var(--bento-primary-soft) !important;
+    color: var(--bento-primary) !important;
 }
 
 /* =============================================================================

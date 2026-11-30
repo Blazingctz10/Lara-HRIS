@@ -72,6 +72,10 @@ class AppServiceProvider extends ServiceProvider
         Employee::observe(EmployeeObserver::class);
         LeaveRequest::observe(LeaveRequestObserver::class);
 
+        // Standarisasi seluruh dropdown Filament menggunakan custom themed dropdown
+        \Filament\Forms\Components\Select::configureUsing(fn (\Filament\Forms\Components\Select $select) => $select->native(false));
+        \Filament\Tables\Filters\SelectFilter::configureUsing(fn (\Filament\Tables\Filters\SelectFilter $filter) => $filter->native(false));
+
         $invalidateDashboardCache = static function (): void {
             app(\App\Services\HrisDashboardCacheService::class)->invalidate();
         };
