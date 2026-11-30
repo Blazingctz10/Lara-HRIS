@@ -75,8 +75,7 @@ class LeaveRequestForm
                                 ->label('Total Hari Kerja (HK)')
                                 ->numeric()
                                 ->required()
-                                ->minValue(1)
-                                ->helperText('Dihitung otomatis: Senin s/d Sabtu hari kerja (tanpa batas maksimal).'),
+                                ->minValue(1),
 
                             Select::make('status')
                                 ->label('Status Persetujuan / Otorisasi')

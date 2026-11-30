@@ -73,7 +73,6 @@ class LeaveRequestForm
                                 ->default(1)
                                 ->minValue(1)
                                 ->required()
-                                ->helperText('Dihitung otomatis (Senin–Sabtu). Tidak ada batas maksimal hari atau pemblokiran kuota.')
                                 ->columnSpanFull(),
                         ]),
 
