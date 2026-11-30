@@ -285,7 +285,7 @@
         @media print {
             @page {
                 size: A4 portrait;
-                margin: 7mm 9mm;
+                margin: 0;
             }
             body * { visibility: hidden !important; }
             .bpr-slip-root, .bpr-slip-root * {
@@ -300,16 +300,23 @@
                 left: 0 !important;
                 right: 0 !important;
                 width: 100% !important;
-                max-height: 136mm !important;
-                padding: 4px 6px !important;
+                max-height: 142mm !important;
+                padding: 8mm 10mm !important;
                 gap: 6px !important;
                 font-size: 9.5px !important;
                 z-index: 999999 !important;
                 overflow: hidden !important;
+                box-sizing: border-box !important;
             }
             .bpr-slip-header {
+                flex-direction: row !important;
+                justify-content: space-between !important;
+                align-items: center !important;
                 padding-bottom: 5px !important;
                 margin-bottom: 0 !important;
+            }
+            .bpr-slip-status-wrap {
+                align-items: flex-end !important;
             }
             .bpr-slip-logo-img {
                 height: 26px !important;
@@ -328,6 +335,7 @@
                 font-size: 8.5px !important;
             }
             .bpr-slip-info-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
                 padding: 5px 8px !important;
                 gap: 3px 10px !important;
                 border-radius: 6px !important;
