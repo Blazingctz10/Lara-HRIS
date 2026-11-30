@@ -14,6 +14,9 @@ class LeaveType extends Model
     protected $fillable = [
         'code',
         'name',
+        'category',
+        'badge_color',
+        'deducts_annual_quota',
         'default_days',
         'is_block_leave',
         'min_consecutive_days',
@@ -28,10 +31,27 @@ class LeaveType extends Model
         return [
             'default_days' => 'integer',
             'is_block_leave' => 'boolean',
+            'deducts_annual_quota' => 'boolean',
             'min_consecutive_days' => 'integer',
             'max_consecutive_days' => 'integer',
             'is_active' => 'boolean',
         ];
+    }
+
+    public static function categoryOptions(): array
+    {
+        return [
+            'reguler' => 'Cuti Reguler / Tahunan',
+            'khusus' => 'Cuti Khusus (Melahirkan / Menikah / Duka)',
+            'ibadah' => 'Cuti Ibadah (Haji / Umroh / Keagamaan)',
+            'sakit' => 'Cuti Sakit / Kesehatan',
+            'lainnya' => 'Cuti Lainnya',
+        ];
+    }
+
+    public function getCategoryLabelAttribute(): string
+    {
+        return self::categoryOptions()[$this->category ?? 'reguler'] ?? 'Cuti Reguler / Tahunan';
     }
 
     public function balances(): HasMany

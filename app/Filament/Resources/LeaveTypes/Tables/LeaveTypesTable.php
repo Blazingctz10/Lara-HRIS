@@ -2,12 +2,14 @@
 
 namespace App\Filament\Resources\LeaveTypes\Tables;
 
+use App\Models\LeaveType;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
 class LeaveTypesTable
@@ -19,7 +21,7 @@ class LeaveTypesTable
                 TextColumn::make('code')
                     ->label('Kode')
                     ->badge()
-                    ->color('primary')
+                    ->color(fn (LeaveType $record): string => $record->badge_color ?? 'primary')
                     ->searchable()
                     ->sortable(),
 
@@ -29,20 +31,19 @@ class LeaveTypesTable
                     ->sortable()
                     ->weight('bold'),
 
+                TextColumn::make('category_label')
+                    ->label('Kategori')
+                    ->badge()
+                    ->color(fn (LeaveType $record): string => $record->badge_color ?? 'primary'),
+
                 TextColumn::make('default_days')
-                    ->label('Kuota Standar')
+                    ->label('Ref. Hari')
                     ->suffix(' Hari')
                     ->alignCenter(),
 
-                IconColumn::make('is_block_leave')
-                    ->label('Block Leave OJK')
+                IconColumn::make('deducts_annual_quota')
+                    ->label('Potong Saldo')
                     ->boolean()
-                    ->alignCenter(),
-
-                TextColumn::make('min_consecutive_days')
-                    ->label('Min. Hari Beruntun')
-                    ->suffix(' Hari')
-                    ->placeholder('-')
                     ->alignCenter(),
 
                 IconColumn::make('is_active')
@@ -50,7 +51,9 @@ class LeaveTypesTable
                     ->boolean(),
             ])
             ->filters([
-                //
+                SelectFilter::make('category')
+                    ->label('Filter Kategori')
+                    ->options(LeaveType::categoryOptions()),
             ])
             ->recordActions([
                 ViewAction::make()

@@ -132,22 +132,24 @@ class LeaveRequestObserver
     protected function applyApprovalDeduction(LeaveRequest $leaveRequest, int $year): void
     {
         DB::transaction(function () use ($leaveRequest, $year) {
-            $balance = EmployeeLeaveBalance::firstOrCreate(
-                [
-                    'employee_id' => $leaveRequest->employee_id,
-                    'leave_type_id' => $leaveRequest->leave_type_id,
-                    'year' => $year,
-                ],
-                [
-                    'initial_quota' => $leaveRequest->leaveType->default_days ?? 12,
-                    'used_quota' => 0,
-                    'remaining_quota' => $leaveRequest->leaveType->default_days ?? 12,
-                ]
-            );
+            if ($leaveRequest->leaveType?->deducts_annual_quota ?? true) {
+                $balance = EmployeeLeaveBalance::firstOrCreate(
+                    [
+                        'employee_id' => $leaveRequest->employee_id,
+                        'leave_type_id' => $leaveRequest->leave_type_id,
+                        'year' => $year,
+                    ],
+                    [
+                        'initial_quota' => $leaveRequest->leaveType->default_days ?? 12,
+                        'used_quota' => 0,
+                        'remaining_quota' => $leaveRequest->leaveType->default_days ?? 12,
+                    ]
+                );
 
-            $balance->used_quota += $leaveRequest->total_days;
-            $balance->remaining_quota = max(0, $balance->initial_quota - $balance->used_quota);
-            $balance->save();
+                $balance->used_quota += $leaveRequest->total_days;
+                $balance->remaining_quota = max(0, $balance->initial_quota - $balance->used_quota);
+                $balance->save();
+            }
 
             // Sinkronisasi otomatis ke log kehadiran (status = Excused)
             $startDate = Carbon::parse($leaveRequest->start_date);
@@ -167,7 +169,7 @@ class LeaveRequestObserver
                 }
             }
 
-            Log::info("Leave balance deducted and attendance synced for employee {$leaveRequest->employee_id}: {$leaveRequest->total_days} days. Remaining: {$balance->remaining_quota}");
+            Log::info("Leave attendance synced for employee {$leaveRequest->employee_id}: {$leaveRequest->total_days} days.");
         });
     }
 

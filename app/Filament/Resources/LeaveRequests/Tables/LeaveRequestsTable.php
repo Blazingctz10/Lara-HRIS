@@ -49,9 +49,10 @@ class LeaveRequestsTable
                     ->color('gray'),
 
                 TextColumn::make('leave_type_display')
-                    ->label('Jenis / Keterangan Cuti')
-                    ->wrap()
-                    ->weight('semibold'),
+                    ->label('Jenis Cuti')
+                    ->badge()
+                    ->color(fn (LeaveRequest $record): string => $record->leaveType?->badge_color ?? 'primary')
+                    ->description(fn (LeaveRequest $record): ?string => $record->leaveType?->category_label),
 
                 TextColumn::make('start_date')
                     ->label('Mulai')
