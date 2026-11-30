@@ -9,6 +9,7 @@ use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -75,24 +76,33 @@ class PayrollForm
                     ]),
 
                 Section::make('A. Pendapatan (Pilih Kategori & Isi Nominal)')
-                    ->description('Pilih kategori pendapatan sesuai slip pegawai. Anda dapat menambah atau menghapus baris kategori sesuai kebutuhan.')
+                    ->description('Aktifkan/nonaktifkan kategori dengan switch, atau tambah/hapus baris sesuai kebutuhan.')
                     ->schema([
                         Repeater::make('earnings_items')
                             ->label('Rincian Pendapatan')
                             ->schema([
-                                Grid::make(3)->schema([
+                                Grid::make(12)->schema([
+                                    Toggle::make('enabled')
+                                        ->label('Aktif')
+                                        ->default(true)
+                                        ->inline(false)
+                                        ->live()
+                                        ->columnSpan(2),
+
                                     Select::make('category')
                                         ->label('Kategori Pendapatan')
                                         ->options(Payroll::earningCategoryOptions())
                                         ->searchable()
                                         ->required()
-                                        ->live(),
+                                        ->live()
+                                        ->columnSpan(5),
 
                                     TextInput::make('custom_label')
                                         ->label('Nama Kategori Custom')
                                         ->placeholder('Tuliskan nama pendapatan...')
-                                        ->visible(fn (Get $get): bool => $get('category') === 'Lainnya')
-                                        ->required(fn (Get $get): bool => $get('category') === 'Lainnya'),
+                                        ->visible(fn (Get $get): bool => ($get('enabled') ?? true) && $get('category') === 'Lainnya')
+                                        ->required(fn (Get $get): bool => ($get('enabled') ?? true) && $get('category') === 'Lainnya')
+                                        ->columnSpan(5),
 
                                     TextInput::make('amount')
                                         ->label('Nominal (Rp)')
@@ -102,41 +112,52 @@ class PayrollForm
                                         ->formatStateUsing(fn ($state) => $state !== null ? number_format((float) $state, 0, ',', '.') : '0')
                                         ->dehydrateStateUsing(fn ($state) => filled($state) ? (int) str_replace('.', '', (string) $state) : 0)
                                         ->default(0)
-                                        ->required(),
+                                        ->visible(fn (Get $get): bool => (bool) ($get('enabled') ?? true))
+                                        ->required(fn (Get $get): bool => (bool) ($get('enabled') ?? true))
+                                        ->columnSpan(5),
                                 ]),
                             ])
                             ->default([
-                                ['category' => 'Gaji Pokok', 'amount' => 0],
-                                ['category' => 'Tunjangan Makan', 'amount' => 0],
-                                ['category' => 'Tunjangan Transport', 'amount' => 0],
-                                ['category' => 'Tunjangan Jabatan', 'amount' => 0],
+                                ['enabled' => true, 'category' => 'Gaji Pokok', 'amount' => 0],
+                                ['enabled' => true, 'category' => 'Tunjangan Makan', 'amount' => 0],
+                                ['enabled' => true, 'category' => 'Tunjangan Transport', 'amount' => 0],
+                                ['enabled' => true, 'category' => 'Tunjangan Jabatan', 'amount' => 0],
                             ])
                             ->addActionLabel('+ Tambah Kategori Pendapatan')
-                            ->reorderableWithButtons()
+                            ->reorderable(false)
                             ->collapsible()
                             ->live()
                             ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculateNet($get, $set)),
                     ]),
 
                 Section::make('B. Pengurangan (Pilih Kategori & Isi Nominal)')
-                    ->description('Pilih kategori potongan/pengurangan sesuai slip pegawai. Hapus atau tambahkan kategori sesuai kebutuhan.')
+                    ->description('Aktifkan/nonaktifkan potongan dengan switch, atau tambah/hapus baris sesuai kebutuhan.')
                     ->schema([
                         Repeater::make('deduction_items')
                             ->label('Rincian Pengurangan')
                             ->schema([
-                                Grid::make(3)->schema([
+                                Grid::make(12)->schema([
+                                    Toggle::make('enabled')
+                                        ->label('Aktif')
+                                        ->default(true)
+                                        ->inline(false)
+                                        ->live()
+                                        ->columnSpan(2),
+
                                     Select::make('category')
                                         ->label('Kategori Pengurangan')
                                         ->options(Payroll::deductionCategoryOptions())
                                         ->searchable()
                                         ->required()
-                                        ->live(),
+                                        ->live()
+                                        ->columnSpan(5),
 
                                     TextInput::make('custom_label')
                                         ->label('Nama Potongan Custom')
                                         ->placeholder('Tuliskan nama potongan...')
-                                        ->visible(fn (Get $get): bool => $get('category') === 'Lainnya')
-                                        ->required(fn (Get $get): bool => $get('category') === 'Lainnya'),
+                                        ->visible(fn (Get $get): bool => ($get('enabled') ?? true) && $get('category') === 'Lainnya')
+                                        ->required(fn (Get $get): bool => ($get('enabled') ?? true) && $get('category') === 'Lainnya')
+                                        ->columnSpan(5),
 
                                     TextInput::make('amount')
                                         ->label('Nominal (Rp)')
@@ -146,17 +167,19 @@ class PayrollForm
                                         ->formatStateUsing(fn ($state) => $state !== null ? number_format((float) $state, 0, ',', '.') : '0')
                                         ->dehydrateStateUsing(fn ($state) => filled($state) ? (int) str_replace('.', '', (string) $state) : 0)
                                         ->default(0)
-                                        ->required(),
+                                        ->visible(fn (Get $get): bool => (bool) ($get('enabled') ?? true))
+                                        ->required(fn (Get $get): bool => (bool) ($get('enabled') ?? true))
+                                        ->columnSpan(5),
                                 ]),
                             ])
                             ->default([
-                                ['category' => 'JHT 2%', 'amount' => 0],
-                                ['category' => 'JP 1%', 'amount' => 0],
-                                ['category' => 'BPJS Kes', 'amount' => 0],
-                                ['category' => 'PPh psl 21', 'amount' => 0],
+                                ['enabled' => true, 'category' => 'JHT 2%', 'amount' => 0],
+                                ['enabled' => true, 'category' => 'JP 1%', 'amount' => 0],
+                                ['enabled' => true, 'category' => 'BPJS Kes', 'amount' => 0],
+                                ['enabled' => true, 'category' => 'PPh psl 21', 'amount' => 0],
                             ])
                             ->addActionLabel('+ Tambah Kategori Pengurangan')
-                            ->reorderableWithButtons()
+                            ->reorderable(false)
                             ->collapsible()
                             ->live()
                             ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculateNet($get, $set)),
@@ -199,12 +222,13 @@ class PayrollForm
 
     private static function recalculateNet(Get $get, Set $set): void
     {
-        $earnings = collect($get('earnings_items') ?? [])->sum(function ($item) {
-            return (int) str_replace('.', '', (string) ($item['amount'] ?? 0));
-        });
-        $deductions = collect($get('deduction_items') ?? [])->sum(function ($item) {
-            return (int) str_replace('.', '', (string) ($item['amount'] ?? 0));
-        });
+        $earnings = collect($get('earnings_items') ?? [])
+            ->filter(fn ($item) => (bool) ($item['enabled'] ?? true))
+            ->sum(fn ($item) => (int) str_replace('.', '', (string) ($item['amount'] ?? 0)));
+
+        $deductions = collect($get('deduction_items') ?? [])
+            ->filter(fn ($item) => (bool) ($item['enabled'] ?? true))
+            ->sum(fn ($item) => (int) str_replace('.', '', (string) ($item['amount'] ?? 0)));
 
         $net = max(0, $earnings - $deductions);
         $set('net_salary', number_format($net, 0, ',', '.'));

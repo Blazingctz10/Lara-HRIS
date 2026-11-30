@@ -77,6 +77,9 @@ class Payroll extends Model
                 $totalEarnings = 0.0;
 
                 foreach ($payroll->earnings_items as $item) {
+                    if (! ($item['enabled'] ?? true)) {
+                        continue;
+                    }
                     $cat = (string) ($item['category'] ?? $item['label'] ?? '');
                     $amt = (float) ($item['amount'] ?? 0);
                     $totalEarnings += $amt;
@@ -108,6 +111,9 @@ class Payroll extends Model
                 $totalDeductions = 0.0;
 
                 foreach ($payroll->deduction_items as $item) {
+                    if (! ($item['enabled'] ?? true)) {
+                        continue;
+                    }
                     $cat = (string) ($item['category'] ?? $item['label'] ?? '');
                     $amt = (float) ($item['amount'] ?? 0);
                     $totalDeductions += $amt;
@@ -200,6 +206,7 @@ class Payroll extends Model
     {
         if (is_array($this->earnings_items) && count($this->earnings_items) > 0) {
             return collect($this->earnings_items)
+                ->filter(fn ($item) => (bool) ($item['enabled'] ?? true))
                 ->map(function ($item) {
                     $label = trim((string) (($item['category'] ?? '') === 'Lainnya' ? ($item['custom_label'] ?? '') : ($item['category'] ?? $item['label'] ?? '')));
                     $amount = (float) ($item['amount'] ?? 0);
@@ -230,6 +237,7 @@ class Payroll extends Model
     {
         if (is_array($this->deduction_items) && count($this->deduction_items) > 0) {
             return collect($this->deduction_items)
+                ->filter(fn ($item) => (bool) ($item['enabled'] ?? true))
                 ->map(function ($item) {
                     $label = trim((string) (($item['category'] ?? '') === 'Lainnya' ? ($item['custom_label'] ?? '') : ($item['category'] ?? $item['label'] ?? '')));
                     $amount = (float) ($item['amount'] ?? 0);
@@ -257,7 +265,9 @@ class Payroll extends Model
     public function getTotalEarningsAttribute(): float
     {
         if (is_array($this->earnings_items) && count($this->earnings_items) > 0) {
-            return (float) collect($this->earnings_items)->sum(fn ($item) => (float) ($item['amount'] ?? 0));
+            return (float) collect($this->earnings_items)
+                ->filter(fn ($item) => (bool) ($item['enabled'] ?? true))
+                ->sum(fn ($item) => (float) ($item['amount'] ?? 0));
         }
 
         return (float) ($this->basic_salary + $this->position_allowance + $this->transport_allowance + $this->meal_allowance + $this->overtime_pay);
@@ -269,7 +279,9 @@ class Payroll extends Model
     public function getTotalDeductionsAmountAttribute(): float
     {
         if (is_array($this->deduction_items) && count($this->deduction_items) > 0) {
-            return (float) collect($this->deduction_items)->sum(fn ($item) => (float) ($item['amount'] ?? 0));
+            return (float) collect($this->deduction_items)
+                ->filter(fn ($item) => (bool) ($item['enabled'] ?? true))
+                ->sum(fn ($item) => (float) ($item['amount'] ?? 0));
         }
 
         return (float) ($this->bpjs_tk_deduction + $this->bpjs_kes_deduction + $this->pph21_deduction + $this->late_penalty_deduction + $this->loan_deduction);
