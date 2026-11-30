@@ -1,10 +1,4 @@
 <x-filament-widgets::widget>
-    @php
-        $data = $this->getData();
-        $unpaidCount = $data['unpaidCount'];
-        $unpaidSum = $data['unpaidSum'];
-    @endphp
-
     <style>
         .m3-portal-dash-strip {
             display: flex;
@@ -121,36 +115,17 @@
     </style>
 
     <div class="m3-portal-dash-strip">
-        @if($unpaidCount > 0)
-            {{-- Notifikasi Dana Reimbursement Siap Dicairkan --}}
-            <div style="display: flex; align-items: center; gap: 0.55rem; min-width: 240px;">
-                <div style="width: 26px; height: 26px; border-radius: 8px; background: rgba(234, 88, 12, 0.12); color: #EA580C; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 14px; height: 14px;">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                    </svg>
-                </div>
-                <div style="font-size: 0.8rem;">
-                    <span class="m3-portal-reimb-amount">
-                        Rp {{ number_format($unpaidSum, 0, ',', '.') }} Siap Dicairkan
-                    </span>
-                    <span style="opacity: 0.78; font-size: 0.75rem;">
-                        ({{ $unpaidCount }} klaim disetujui Pemimpin Cabang)
-                    </span>
-                </div>
+        {{-- Label Akses Cepat Pegawai --}}
+        <div style="display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0;">
+            <div style="width: 24px; height: 24px; border-radius: 7px; background: rgba(14, 104, 56, 0.1); color: #0E6838; display: flex; align-items: center; justify-content: center;">
+                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 13px; height: 13px;">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z" />
+                </svg>
             </div>
-        @else
-            {{-- Label Akses Cepat Pegawai --}}
-            <div style="display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0;">
-                <div style="width: 24px; height: 24px; border-radius: 7px; background: rgba(14, 104, 56, 0.1); color: #0E6838; display: flex; align-items: center; justify-content: center;">
-                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 13px; height: 13px;">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z" />
-                    </svg>
-                </div>
-                <span style="font-size: 0.75rem; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; opacity: 0.75;">
-                    Pintasan Layanan
-                </span>
-            </div>
-        @endif
+            <span style="font-size: 0.75rem; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; opacity: 0.75;">
+                Pintasan Layanan
+            </span>
+        </div>
 
         {{-- Group Tombol Pintasan Karyawan --}}
         <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
