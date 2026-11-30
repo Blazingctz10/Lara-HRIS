@@ -44,18 +44,37 @@ class LeaveRequestForm
                                 ->default('operasional')
                                 ->required(),
 
-                            TextInput::make('leave_type_custom')
-                                ->label('Jenis / Keterangan Cuti (Teks Bebas)')
-                                ->placeholder('Contoh: Cuti Tahunan / Izin Keluarga / Sakit')
-                                ->required()
-                                ->maxLength(150),
-
                             Select::make('leave_type_id')
-                                ->relationship('leaveType', 'name')
-                                ->label('Kategori Referensi (Opsional)')
-                                ->default(fn () => LeaveType::query()->value('id'))
+                                ->relationship('leaveType', 'name', function ($query, Get $get) {
+                                    $query->where('is_active', true);
+                                    $empId = $get('employee_id');
+                                    if ($empId) {
+                                        $emp = Employee::find($empId);
+                                        $query->forEmployeeGender($emp?->gender);
+                                    }
+                                })
+                                ->label('Jenis Cuti')
                                 ->searchable()
-                                ->preload(),
+                                ->preload()
+                                ->required()
+                                ->live()
+                                ->helperText(function (Get $get) {
+                                    $leaveTypeId = $get('leave_type_id');
+                                    $empId = $get('employee_id');
+                                    if ($leaveTypeId && $empId) {
+                                        $type = LeaveType::find($leaveTypeId);
+                                        $balance = \App\Models\EmployeeLeaveBalance::where('employee_id', $empId)
+                                            ->where('leave_type_id', $leaveTypeId)
+                                            ->where('year', now()->year)
+                                            ->first();
+
+                                        $remaining = $balance ? $balance->remaining_quota : ($type->default_days ?? 0);
+
+                                        return "Catatan: Sisa kuota tercatat {$remaining} Hari Kerja (hanya informasi, tidak membatasi pengajuan).";
+                                    }
+
+                                    return null;
+                                }),
 
                             DatePicker::make('start_date')
                                 ->label('Dari Tanggal')

@@ -32,26 +32,46 @@ class LeaveRequestForm
                         Hidden::make('employee_id')
                             ->default($employee?->id),
 
-                        Hidden::make('leave_type_id')
-                            ->default(fn () => LeaveType::query()->value('id')),
-
                         Hidden::make('status')
                             ->default('Pending'),
 
                         Grid::make(2)->schema([
-                            TextInput::make('leave_type_custom')
-                                ->label('Jenis / Keterangan Cuti (Teks Bebas)')
-                                ->placeholder('Contoh: Cuti Tahunan / Cuti Keluarga / Izin Sakit / Keperluan Pribadi')
+                            Select::make('leave_type_id')
+                                ->relationship(
+                                    'leaveType',
+                                    'name',
+                                    function ($query) use ($employee) {
+                                        $query->where('is_active', true)
+                                            ->forEmployeeGender($employee?->gender);
+                                    }
+                                )
+                                ->label('Pilih Jenis Cuti')
+                                ->searchable()
+                                ->preload()
                                 ->required()
-                                ->maxLength(150)
-                                ->helperText('Tuliskan jenis atau kategori cuti Anda secara bebas tanpa batasan kuota.'),
+                                ->live()
+                                ->helperText(function (Get $get) use ($employee) {
+                                    $leaveTypeId = $get('leave_type_id');
+                                    if ($leaveTypeId && $employee) {
+                                        $type = LeaveType::find($leaveTypeId);
+                                        $balance = \App\Models\EmployeeLeaveBalance::where('employee_id', $employee->id)
+                                            ->where('leave_type_id', $leaveTypeId)
+                                            ->where('year', now()->year)
+                                            ->first();
+
+                                        $remaining = $balance ? $balance->remaining_quota : ($type->default_days ?? 0);
+
+                                        return "Catatan: Sisa kuota tercatat {$remaining} Hari Kerja (hanya informasi, tidak membatasi pengajuan).";
+                                    }
+
+                                    return null;
+                                }),
 
                             Select::make('division_category')
                                 ->label('Bagian / Divisi Anda')
                                 ->options(LeaveRequest::divisionCategoryOptions())
                                 ->default(fn () => LeaveRequest::resolveDivisionCategory($employee))
-                                ->required()
-                                ->helperText('Menentukan Leader Divisi yang akan menandatangani pengajuan cuti Anda sebelum diteruskan ke Direksi.'),
+                                ->required(),
 
                             DatePicker::make('start_date')
                                 ->label('Dari Tanggal')
