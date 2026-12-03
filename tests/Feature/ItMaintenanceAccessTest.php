@@ -23,6 +23,12 @@ class ItMaintenanceAccessTest extends TestCase
             'role' => 'it_maintenance',
         ]);
 
+        // Login via /login harus mengarahkan it_maintenance ke /admin (bukan /portal)
+        $this->post('/login', [
+            'email' => 'it.ops@bprbandaraya.com',
+            'password' => 'password',
+        ])->assertRedirect('/admin');
+
         $this->actingAs($itMaintenance);
 
         // Boleh diakses untuk pemeliharaan teknis

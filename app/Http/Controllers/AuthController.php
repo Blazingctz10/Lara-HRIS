@@ -197,7 +197,7 @@ class AuthController extends Controller
      */
     protected function redirectUserByRole($user)
     {
-        if (in_array($user->role, ['super_admin', 'hr_admin', 'branch_manager', 'direksi'])) {
+        if (in_array($user->role, ['super_admin', 'it_maintenance', 'hr_admin', 'division_leader', 'branch_manager', 'direksi', 'compliance'], true)) {
             return redirect()->intended('/admin');
         }
 
