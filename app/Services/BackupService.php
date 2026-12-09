@@ -31,7 +31,8 @@ class BackupService
 {
     public function getBackupDir(): string
     {
-        $dir = storage_path('app/backups');
+        $folder = app()->runningUnitTests() ? 'app/backups_testing' : 'app/backups';
+        $dir = storage_path($folder);
         if (! File::exists($dir)) {
             File::makeDirectory($dir, 0755, true);
         }
@@ -241,7 +242,11 @@ class BackupService
 
     public function getSettingsFilePath(): string
     {
-        return storage_path('app/backup_settings.json');
+        $filename = app()->runningUnitTests()
+            ? 'backup_settings_testing.json'
+            : 'backup_settings.json';
+
+        return storage_path('app/' . $filename);
     }
 
     public function getSettings(): array
