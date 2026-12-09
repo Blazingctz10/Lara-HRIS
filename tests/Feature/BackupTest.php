@@ -36,7 +36,7 @@ class BackupTest extends TestCase
     public function test_admin_can_generate_database_backup(): void
     {
         $admin = User::where('role', 'super_admin')->first();
-        $backupDir = storage_path('app/backups');
+        $backupDir = app(\App\Services\BackupService::class)->getBackupDir();
         if (! File::exists($backupDir)) {
             File::makeDirectory($backupDir, 0755, true);
         }
@@ -61,7 +61,7 @@ class BackupTest extends TestCase
     public function test_admin_can_generate_full_backup_zip(): void
     {
         $admin = User::where('role', 'super_admin')->first();
-        $backupDir = storage_path('app/backups');
+        $backupDir = app(\App\Services\BackupService::class)->getBackupDir();
         if (! File::exists($backupDir)) {
             File::makeDirectory($backupDir, 0755, true);
         }
@@ -85,7 +85,7 @@ class BackupTest extends TestCase
     public function test_backup_history_is_displayed_on_page(): void
     {
         $admin = User::where('role', 'super_admin')->first();
-        $backupDir = storage_path('app/backups');
+        $backupDir = app(\App\Services\BackupService::class)->getBackupDir();
         if (! File::exists($backupDir)) {
             File::makeDirectory($backupDir, 0755, true);
         }
