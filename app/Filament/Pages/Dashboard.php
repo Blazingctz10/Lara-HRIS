@@ -4,7 +4,6 @@ namespace App\Filament\Pages;
 
 use App\Filament\Widgets\AdminShortcutWidget;
 use App\Filament\Widgets\BankStatsOverview;
-use App\Filament\Widgets\ContractAlertWidget;
 use App\Filament\Widgets\EmployeesByBranchChartWidget;
 use App\Filament\Widgets\RecentLeaveRequestsWidget;
 use App\Filament\Widgets\WeeklyAttendanceChartWidget;
@@ -29,7 +28,6 @@ class Dashboard extends BaseDashboard
             RecentLeaveRequestsWidget::class,
             EmployeesByBranchChartWidget::class,
             WeeklyAttendanceChartWidget::class,
-            ContractAlertWidget::class,
         ];
     }
 }

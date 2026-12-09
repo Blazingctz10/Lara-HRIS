@@ -138,7 +138,6 @@ class SecurityTest extends TestCase
         $this->assertFalse(\App\Filament\Widgets\RecentLeaveRequestsWidget::canView());
         $this->assertFalse(\App\Filament\Widgets\EmployeesByBranchChartWidget::canView());
         $this->assertFalse(\App\Filament\Widgets\WeeklyAttendanceChartWidget::canView());
-        $this->assertFalse(\App\Filament\Widgets\ContractAlertWidget::canView());
         $this->assertFalse(\App\Filament\Pages\Dashboard::canAccess());
         $this->assertFalse(\App\Filament\Resources\Announcements\AnnouncementResource::canViewAny());
 
@@ -149,7 +148,6 @@ class SecurityTest extends TestCase
         $this->assertTrue(\App\Filament\Widgets\RecentLeaveRequestsWidget::canView());
         $this->assertTrue(\App\Filament\Widgets\EmployeesByBranchChartWidget::canView());
         $this->assertTrue(\App\Filament\Widgets\WeeklyAttendanceChartWidget::canView());
-        $this->assertTrue(\App\Filament\Widgets\ContractAlertWidget::canView());
         $this->assertTrue(\App\Filament\Pages\Dashboard::canAccess());
         $this->assertTrue(\App\Filament\Resources\Announcements\AnnouncementResource::canViewAny());
     }
