@@ -49,6 +49,7 @@ class AppServiceProvider extends ServiceProvider
 
                 try {
                     \Illuminate\Support\Facades\DB::statement('PRAGMA journal_mode = WAL;');
+                    \Illuminate\Support\Facades\DB::statement('PRAGMA busy_timeout = 5000;');
                     \Illuminate\Support\Facades\DB::statement('PRAGMA synchronous = NORMAL;');
                     \Illuminate\Support\Facades\DB::statement('PRAGMA cache_size = -20000;');
                     \Illuminate\Support\Facades\DB::statement('PRAGMA temp_store = MEMORY;');
