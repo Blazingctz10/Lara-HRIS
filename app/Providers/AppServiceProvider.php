@@ -36,26 +36,14 @@ class AppServiceProvider extends ServiceProvider
     {
         if (config('database.default') === 'sqlite') {
             $dbPath = config('database.connections.sqlite.database');
-            if ($dbPath && $dbPath !== ':memory:') {
+            if ($dbPath && $dbPath !== ':memory:' && !file_exists($dbPath)) {
                 $dir = dirname($dbPath);
                 if (!is_dir($dir)) {
                     @mkdir($dir, 0777, true);
                 }
-                if (!file_exists($dbPath)) {
-                    @touch($dbPath);
-                }
+                @touch($dbPath);
                 @chmod($dir, 0777);
                 @chmod($dbPath, 0666);
-
-                try {
-                    \Illuminate\Support\Facades\DB::statement('PRAGMA journal_mode = WAL;');
-                    \Illuminate\Support\Facades\DB::statement('PRAGMA busy_timeout = 5000;');
-                    \Illuminate\Support\Facades\DB::statement('PRAGMA synchronous = NORMAL;');
-                    \Illuminate\Support\Facades\DB::statement('PRAGMA cache_size = -20000;');
-                    \Illuminate\Support\Facades\DB::statement('PRAGMA temp_store = MEMORY;');
-                } catch (\Throwable $e) {
-                    // Ignore during early boot/migration
-                }
             }
         }
 
